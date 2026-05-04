@@ -1,115 +1,137 @@
-//! This example shows off how to rasterize text at a higher resolution, so that
-//! it stays sharp even when zoomed in.
+//! Shows a UI subtree that is visually zoomed while its text is rasterized at a
+//! higher local scale factor.
 
-use bevy::{
-    input::{keyboard::KeyboardInput, mouse::MouseWheel},
-    prelude::*,
-};
+use bevy::{input::mouse::MouseWheel, prelude::*};
+use bevy_ui_local_scale::{UiLocalScale, UiLocalScalePlugin};
+
+#[derive(Component)]
+struct ZoomRoot;
 
 fn main() {
     App::new()
-        .add_plugins(DefaultPlugins)
-        .add_systems(Startup, scene.spawn())
+        .add_plugins((DefaultPlugins, UiLocalScalePlugin))
+        .add_systems(Startup, setup)
         .add_systems(Update, zoom)
         .run();
 }
 
-fn scene() -> impl SceneList {
-    bsn_list![Camera2d, root(), controls()]
-}
-
-#[derive(Component, Clone, Default)]
-struct Root;
-
 fn setup(mut commands: Commands) {
-    commands.spawn((
-    Node {
-            position_type: PositionType::Absolute,
-            top: px(16.),
-            left: px(16.),
-        },
-        Text::new("Scroll to zoom or use 1, 2, 3, 4, 5 for fixed zoom levels")
-    ));
+    commands.spawn(Camera2d);
 
     commands.spawn((
-        Root,
         Node {
-            width: percent(100),
-            height: percent(100),
-            display: Display::Flex,
-            justify_content: JustifyContent::Center,
-            align_items: AlignItems::Center,
-            flex_direction: FlexDirection::Column,
+            position_type: PositionType::Absolute,
+            top: px(16),
+            left: px(16),
             ..default()
         },
-        // Goal: Render text of logical pixel size 16 that stays sharp up to 4x zoom.
-        Children [(
-            // For comparison non-sharp text.
-            Node,
-            Text::new("Some Text"),
-            TextFont {
-                font_size: FontSize::Px(16.),
-            },
-        ), (
-            Node,
-            Text::new("Some Text"),
-            TextFont {
-                font_size: FontSize::Px(16.),
-            },
-            UiScale(4.),
+        Text::new("Scroll to zoom. Press 1, 2, 3, 4, or 5 for fixed zoom levels."),
+        TextFont {
+            font_size: 16.,
+            ..default()
+        },
+    ));
 
-            // More complex, less flexible solution:
-            // Increase font size by 4x and scale the node down to 1/4 size.
-            // This works, but you need to multiply your font sizes everywhere by 4x
-            // and there is extra complexity, because the 1/4 scale needs to happen somewhere.
-            TextFont {
-                font_size: {FontSize::Px(16. * 4.)},
-            },
-
-            UiTransform::from_scale(Vec2::splat(1./4.)),
-            ), (
-            Text::new("Some Text")
+    commands
+        .spawn((
+            ZoomRoot,
             Node {
-                // The node size is calculated before the scale is applied,
-                // so we move it down to be next to the other text.
-                top: px(-30.)
+                width: percent(100),
+                height: percent(100),
+                display: Display::Flex,
+                flex_direction: FlexDirection::Column,
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                //row_gap: px(16),
+                ..default()
             },
-    )],
-        ));
-)
+            UiTransform::default(),
+        ))
+        .with_children(|parent| {
+            parent.spawn((
+                Node {
+                    border_radius: BorderRadius::all(Val::Percent(10.)),
+                    ..Default::default()
+                },
+                Text::new("Default text"),
+                TextFont {
+                    font_size: 16.,
+                    ..default()
+                },
+                Outline {
+                    color: Color::WHITE,
+                    width: Val::Px(2.),
+                    ..default()
+                },
+            ));
 
+            parent.spawn((
+                Node {
+                    border_radius: BorderRadius::all(Val::Percent(10.)),
+                    ..Default::default()
+                },
+                Text::new("Default text"),
+                TextFont {
+                    font_size: 16.,
+                    ..default()
+                },
+                UiLocalScale(4.),
+                UiTransform {
+                    //translation: Val2::percent(-25., -25.),
+                    scale: Vec2::splat(0.25),
+                    ..default()
+                },
+                Outline {
+                    color: Color::WHITE,
+                    width: Val::Px(8.),
+                    ..default()
+                },
+            ));
 
+            parent.spawn((
+                Node {
+                    border_radius: BorderRadius::all(Val::Percent(10.)),
+                    ..Default::default()
+                },
+                Text::new("Default text"),
+                TextFont {
+                    font_size: 16.,
+                    ..default()
+                },
+                Outline {
+                    color: Color::WHITE,
+                    width: Val::Px(2.),
+                    ..default()
+                },
+            ));
+        });
 }
 
 fn zoom(
-    mut root_transform: Single<&mut UiTransform, With<Root>>,
+    mut root_transform: Single<&mut UiTransform, With<ZoomRoot>>,
     mut scroll: MessageReader<MouseWheel>,
-    mut keys: MessageReader<KeyboardInput>,
+    input: Res<ButtonInput<KeyCode>>,
 ) {
-    // Use screen-space cursor (top-left origin) directly for UI calculations.
     for event in scroll.read() {
-        root_transform.scale *= 1.0 + event.y * 0.05;
+        root_transform.scale =
+            (root_transform.scale * (1.0 + event.y * 0.05)).max(Vec2::splat(0.25));
     }
-    for key in keys.read() {
-        root_transform.scale = Vec2::splat(match key.key_code {
-            KeyCode::Digit1 => 1.0,
-            KeyCode::Digit2 => 2.0,
-            KeyCode::Digit3 => 4.0,
-            KeyCode::Digit4 => 1. / 1.5,
-            KeyCode::Digit5 => 1. / 2.0,
-            KeyCode::Digit6 => 1. / 2.5,
-            _ => continue,
-        });
-    }
-}
 
-fn controls() -> impl Scene {
-    bsn! {
-        Node {
-            position_type: PositionType::Absolute,
-            top: px(16.),
-            left: px(16.),
-        }
-        Text::new("Scroll to zoom or use 1, 2, 3, 4, 5 for fixed zoom levels")
+    let scale = if input.just_pressed(KeyCode::Digit1) {
+        Some(0.5)
+    } else if input.just_pressed(KeyCode::Digit2) {
+        Some(1.0)
+    } else if input.just_pressed(KeyCode::Digit3) {
+        Some(2.0)
+    } else if input.just_pressed(KeyCode::Digit4) {
+        Some(3.0)
+    } else if input.just_pressed(KeyCode::Digit5) {
+        Some(4.0)
+    } else {
+        None
+    };
+
+    if let Some(scale) = scale {
+        root_transform.scale = Vec2::splat(scale);
     }
 }

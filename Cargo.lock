@@ -1530,6 +1530,10 @@ name = "bevy_ui_local_scale"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_reflect",
+ "bevy_ui",
 ]
 
 [[package]]
