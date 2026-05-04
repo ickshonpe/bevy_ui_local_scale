@@ -1,6 +1,6 @@
 # bevy_ui_local_scale
 
-Local render scale factors for Bevy UI.
+Local scale factor for Bevy UI.
 
 Attach `UiLocalScale` to a UI node to multiply the `ComputedUiRenderTargetInfo`
 scale factor used by that node and its descendants. This lets a subtree keep
@@ -18,7 +18,7 @@ fn main() {
 
 fn spawn_text(mut commands: Commands) {
     commands.spawn((
-        Text::new("Sharp when zoomed"),
+        Text::new("Scaled up"),
         TextFont {
             font_size: 16.,
             ..default()
@@ -27,7 +27,3 @@ fn spawn_text(mut commands: Commands) {
     ));
 }
 ```
-
-Nested `UiLocalScale` values multiply together. The crate updates the computed
-UI render target scale after Bevy's own target propagation, so changes to
-Bevy's `UiScale` resource are included before the local scale is applied.

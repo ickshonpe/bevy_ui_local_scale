@@ -2,8 +2,12 @@
 name = "bevy_ui_local_scale"
 version = "0.1.0"
 edition = "2024"
-description = "Local render scale factors for Bevy UI nodes."
+description = "Local scale factor for Bevy UI nodes."
 license = "MIT OR Apache-2.0"
+keywords = ["bevy", "ui"]
+categories = ["game-development", "gui"]
+repository = "https://github.com/ickshonpe/bevy_ui_local_scale"
+readme = "README.md"
 
 [dependencies]
 bevy_app = "0.18"

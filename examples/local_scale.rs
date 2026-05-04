@@ -1,6 +1,3 @@
-//! Shows a UI subtree that is visually zoomed while its text is rasterized at a
-//! higher local scale factor.
-
 use bevy::{input::mouse::MouseWheel, prelude::*};
 use bevy_ui_local_scale::{UiLocalScale, UiLocalScalePlugin};
 
@@ -42,9 +39,10 @@ fn setup(mut commands: Commands) {
                 flex_direction: FlexDirection::Column,
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
-                //row_gap: px(16),
+                row_gap: px(16),
                 ..default()
             },
+            UiLocalScale(4.),
             UiTransform::default(),
         ))
         .with_children(|parent| {
@@ -75,15 +73,9 @@ fn setup(mut commands: Commands) {
                     font_size: 16.,
                     ..default()
                 },
-                UiLocalScale(4.),
-                UiTransform {
-                    //translation: Val2::percent(-25., -25.),
-                    scale: Vec2::splat(0.25),
-                    ..default()
-                },
                 Outline {
                     color: Color::WHITE,
-                    width: Val::Px(8.),
+                    width: Val::Px(2.),
                     ..default()
                 },
             ));
@@ -118,15 +110,15 @@ fn zoom(
     }
 
     let scale = if input.just_pressed(KeyCode::Digit1) {
-        Some(0.5)
+        Some(0.5 / 4.)
     } else if input.just_pressed(KeyCode::Digit2) {
-        Some(1.0)
+        Some(1.0 / 4.)
     } else if input.just_pressed(KeyCode::Digit3) {
-        Some(2.0)
+        Some(2.0 / 4.)
     } else if input.just_pressed(KeyCode::Digit4) {
-        Some(3.0)
+        Some(3.0 / 4.)
     } else if input.just_pressed(KeyCode::Digit5) {
-        Some(4.0)
+        Some(4.0 / 4.)
     } else {
         None
     };

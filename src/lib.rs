@@ -1,10 +1,4 @@
 //! Local raster scale factors for Bevy UI.
-//!
-//! Add [`UiLocalScalePlugin`] and attach [`UiLocalScale`] to a UI node to
-//! multiply the render target scale factor used by that node and its
-//! descendants. This is useful when a subtree is visually scaled up with
-//! [`UiTransform`](bevy_ui::UiTransform), but text and images should still be
-//! rasterized sharply.
 
 use bevy_app::{Plugin, PostUpdate, PropagateSet};
 use bevy_ecs::{
@@ -17,10 +11,6 @@ use bevy_ui::{ComputedUiRenderTargetInfo, Node, UiSystems, experimental::UiChild
 const SCALE_EPSILON: f32 = 1e-5;
 
 /// Set a local scale factor for a UI node and its descendants.
-///
-/// The node's [`ComputedUiRenderTargetInfo::scale_factor`] and the scale
-/// factors of its descendants are multiplied by this value after Bevy updates
-/// UI target information. Nested [`UiLocalScale`] components multiply together.
 #[derive(Component, Copy, Clone, Debug)]
 pub struct UiLocalScale(pub f32);
 
@@ -31,7 +21,6 @@ struct UiScaleFactor {
     scale_factor: f32,
 }
 
-/// Updates UI render target scale factors for nodes with [`UiLocalScale`].
 pub struct UiLocalScalePlugin;
 
 impl Plugin for UiLocalScalePlugin {
